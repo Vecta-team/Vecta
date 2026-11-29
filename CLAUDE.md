@@ -34,7 +34,7 @@ much less data.
 
 | File | What it is |
 |---|---|
-| `index.html` + `site.js` + `site.css` | Landing page (front page): problem, how it works, live demo, results, mission, team, contact. `site.js` plays one real lesson with `board.js`, runs the "x-ray" (a second board beside the lesson's real instructions), draws the one-square-per-KB chart and the drag-to-compare slider. It does not register the service worker, so a first visit stays small. |
+| `index.html` + `site.js` + `site.css` | Landing page (front page): problem, how it works, live demo, results, mission, team. `site.js` plays one real lesson with `board.js`, runs the "x-ray" (a second board beside the lesson's real instructions), draws the one-square-per-KB chart and the drag-to-compare slider. It does not register the service worker, so a first visit stays small. |
 | `app.html` + `player.js` | Lesson library and player. Routes: `#lesson/<id>` (built-in), `#mine/<id>` (saved on the phone). Old links to `./#lesson/<id>` are redirected here by `site.js`. |
 | `record.html` + `record.js` | Record mode: microphone + pen, text and equation tools. Saves a lesson to IndexedDB or as a `.vecta` file. |
 | `results.html` + `results.js` + `benchmark.json` | Test results page (measured numbers, charts, comparison images `cmp_*.png`). |
@@ -133,11 +133,15 @@ a direct link. Still to do by the team:
 
 - Rewrite the mission, vision, values and model text in `index.html` in the
   team's own words (the current wording is an AI-written draft).
-- The team asked for the team section, contact box, "not tested yet" list
-  footer credit line and the "data used by this page" line to be removed
-  from the front page. The footer is only the Vecta name, the page links and
-  the contact email (AKRPBahl@gmail.com, "for now"). Do not add them
-  back unless asked. AI help is still credited in `README.md`.
+- The team asked for the contact box, "not tested yet" list, footer credit
+  line and the "data used by this page" line to be removed from the front
+  page. The footer is only the Vecta name, the page links and the contact
+  email (AKRPBahl@gmail.com, "for now"). Do not add them back unless asked.
+  AI help is still credited in `README.md`.
+- The "Team" section (after mission/values, before the footer) was added at
+  the team's request: first names and short roles only, no photos or
+  surnames. Its story is the team's own paragraph, shortened; the team should
+  check the wording.
 - Keep numbers identical across the website, the Innovation Brief and the
   video. The headline numbers appear in `index.html` and `results.html`.
 

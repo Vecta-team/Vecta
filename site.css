@@ -199,6 +199,36 @@ body.site { padding: 0; background: var(--surface); font-family: var(--display);
 @media (max-width: 900px) { .mis, .vis, .stand, .model { grid-column: 1 / -1; } .vis { margin-left: clamp(0px, 8vw, 80px); } .model { margin-top: 36px; max-width: 46ch; } }
 @media (max-width: 520px) { .stand dl div { grid-template-columns: minmax(0, 1fr); } }
 
+/* ---------- team: a short story, the route it took, and who does what */
+.crew { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0 clamp(16px, 2vw, 28px); padding-block: clamp(72px, 10vw, 136px) 0; align-items: start; }
+.crew > h2 { grid-column: 1 / -1; font-family: var(--hand); font-weight: 400; font-size: 24px; letter-spacing: 0; color: var(--accent); margin-bottom: 8px; }
+.crew-story { grid-column: 1 / span 6; display: grid; gap: 14px; }
+.crew-story p { color: var(--muted); max-width: 52ch; }
+.crew-story .crew-lead { font-size: clamp(21px, 2.3vw, 27px); font-weight: 500; letter-spacing: -0.025em; line-height: 1.3; color: var(--ink); max-width: 30ch; }
+/* the route: three stops on one marker line */
+.route { position: relative; margin: 22px 0 0; max-width: 520px; }
+.route svg { position: absolute; left: 7px; right: 7px; top: 0; width: calc(100% - 14px); height: 14px; overflow: visible; }
+.route path, .ring path { vector-effect: none; }
+.route path { stroke-width: 5; }
+.ring path { stroke-width: 2.5; }
+.route ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); font-family: var(--hand); font-size: 20px; line-height: 1.15; color: var(--accent); }
+.route li { display: grid; gap: 8px; justify-items: start; text-align: left; }
+.route li:nth-child(2) { justify-items: center; text-align: center; }
+.route li:nth-child(3) { justify-items: end; text-align: right; }
+.route li::before { content: ""; width: 14px; height: 14px; border-radius: 50%; background: var(--surface); border: 3px solid var(--accent); position: relative; z-index: 1; }
+.route li:last-child::before { background: var(--accent); }
+/* who does what: names, not cards */
+.crew-list { grid-column: 8 / -1; list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; }
+.crew-list li { display: grid; gap: 1px; }
+.crew-list b { font-size: 26px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.15; }
+.crew-list li.lead b { font-size: clamp(32px, 3.6vw, 44px); font-weight: 700; letter-spacing: -0.04em; margin-bottom: 4px; }
+.crew-list li > span { font-size: 16px; font-weight: 500; }
+.crew-list li > small { font-size: 14px; color: var(--muted); }
+.ring { position: relative; display: inline-block; padding-inline: 2px; }
+.ring svg { position: absolute; left: -0.32em; right: -0.32em; top: -0.16em; bottom: -0.2em; width: calc(100% + 0.64em); height: calc(100% + 0.36em); overflow: visible; pointer-events: none; }
+@media (max-width: 900px) { .crew-story, .crew-list { grid-column: 1 / -1; } .crew-list { margin-top: 48px; } }
+@media (max-width: 420px) { .route ol { font-size: 17px; } }
+
 /* ---------- footer */
 .foot { margin-top: clamp(64px, 9vw, 112px); padding-block: 22px max(40px, env(safe-area-inset-bottom, 0px)); border-top: 2px solid var(--ink); display: grid; gap: 14px; font-size: 14px; color: var(--muted); }
 .foot nav { gap: 8px 20px; }
