@@ -298,24 +298,33 @@
     if (p) Vecta.downloadFile(p.file);
   });
 
-  // Share (phones that can share files) or Email (most computers).
-  $("sendBtn").addEventListener("click", async () => {
+  // Share: the share sheet with the file. If the file was ready it opens inside the tap.
+  async function doShare() {
     note("");
-    if (sendMode === "share") {
-      if (prepared) { // file ready: open the share sheet straight away, inside the tap
-        share(prepared).catch(() => note("Sharing didn't work here. Use “Save as .vecta file” instead."));
-        return;
-      }
-      const p = await getFile(); if (!p) return;
-      share(p).catch(e => note(e && e.name === "NotAllowedError" ? "File ready. Tap Share again."
-        : "Sharing didn't work here. Use “Save as .vecta file” instead."));
+    if (prepared) {
+      share(prepared).catch(() => note("Sharing didn't work here. Use “Save as .vecta file” instead."));
       return;
     }
+    const p = await getFile(); if (!p) return;
+    share(p).catch(e => note(e && e.name === "NotAllowedError" ? "File ready. Tap Share again."
+      : "Sharing didn't work here. Use “Save as .vecta file” instead."));
+  }
+  // Email: download the file and open a new email draft to attach it to.
+  async function doEmail() {
+    note("");
     const p = prepared || await getFile(); if (!p) return;
     Vecta.downloadFile(p.file);
     Vecta.openEmailDraft(p.title);
     Vecta.emailNote($("shareMsg"), p.file, p.title);
-  });
+  }
+  // Phones: Share opens the share sheet. Computers that can share files (like a Mac):
+  // Share opens a small menu, Email or Other apps. Other computers: an Email button.
+  if (sendMode === "menu") {
+    // Opening the menu starts making the file, so "Other apps" can open straight away.
+    Vecta.shareMenu($("sendBtn"), { open: () => { note(""); prepareFile().catch(() => {}); }, email: doEmail, other: doShare });
+  } else {
+    $("sendBtn").addEventListener("click", sendMode === "share" ? doShare : doEmail);
+  }
   $("deleteBtn").addEventListener("click", async () => {
     const c = $("deleteConfirm");
     if (c.hidden) { c.hidden = false; return; }

@@ -225,24 +225,29 @@
     Vecta.downloadFile(file);
   });
 
-  // Share (phones that can share files) or Email (most computers).
-  $("send").addEventListener("click", async () => {
+  // Share: the share sheet with the file, opened inside the tap.
+  function doShare() {
     note("");
-    if (sendMode === "share") {
-      const file = take && take.file;
-      if (!file) { note("The file is still being prepared. Tap Share again in a moment."); getFile(); return; }
-      navigator.share({ files: [file], title: take.lesson.title }).then(() => { if (take) take.saved = true; }, e => {
-        if (e && e.name === "AbortError") return; // the person closed the share sheet: do nothing
-        note("Sharing didn't work here. Use “Save as .vecta file” instead.");
-      });
-      return;
-    }
+    const file = take && take.file;
+    if (!file) { note("The file is still being prepared. Tap Share again in a moment."); getFile(); return; }
+    navigator.share({ files: [file], title: take.lesson.title }).then(() => { if (take) take.saved = true; }, e => {
+      if (e && e.name === "AbortError") return; // the person closed the share sheet: do nothing
+      note("Sharing didn't work here. Use “Save as .vecta file” instead.");
+    });
+  }
+  // Email: download the file and open a new email draft to attach it to.
+  async function doEmail() {
+    note("");
     const file = (take && take.file) || await getFile(); if (!file) return;
     take.saved = true;
     Vecta.downloadFile(file);
     Vecta.openEmailDraft(take.lesson.title);
     Vecta.emailNote($("sendMsg"), file, take.lesson.title);
-  });
+  }
+  // Phones: Share opens the share sheet. Computers that can share files (like a Mac):
+  // Share opens a small menu, Email or Other apps. Other computers: an Email button.
+  if (sendMode === "menu") Vecta.shareMenu($("send"), { open: () => note(""), email: doEmail, other: doShare });
+  else $("send").addEventListener("click", sendMode === "share" ? doShare : doEmail);
   $("discard").addEventListener("click", () => {
     const c = $("discardConfirm");
     if (c.hidden) { c.hidden = false; return; }
