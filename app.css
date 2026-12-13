@@ -106,6 +106,13 @@ h2.section { font-family: var(--display); font-size: 20px; margin: 0; text-wrap:
 .notice { padding: 12px 14px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 10%, var(--surface)); border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line)); font-size: 14px; }
 .notice.error { background: color-mix(in srgb, var(--bad) 10%, var(--surface)); border-color: color-mix(in srgb, var(--bad) 35%, var(--line)); }
 
+/* Share menu on computers: Email + Other apps. Opens upwards so the player card doesn't cut it off. */
+.sendwrap { position: relative; display: inline-flex; }
+.sendmenu { position: absolute; bottom: calc(100% + 6px); left: 0; z-index: 10; display: grid; gap: 2px; min-width: 190px; padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px -8px rgba(12, 29, 61, .28); }
+.sendmenu button { display: flex; align-items: center; gap: 10px; width: 100%; height: 40px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); font: 600 14px var(--body); text-align: left; cursor: pointer; white-space: nowrap; }
+.sendmenu button svg { width: 18px; height: 18px; fill: currentColor; flex: none; }
+.sendmenu button:hover, .sendmenu button:focus-visible { background: color-mix(in srgb, var(--accent) 12%, var(--surface)); color: var(--accent); outline: none; }
+
 /* recorder */
 .tools { display: flex; gap: 6px; flex-wrap: wrap; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 .tools .sep { width: 1px; background: var(--line); margin: 4px 2px; }

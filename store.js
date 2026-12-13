@@ -147,12 +147,54 @@
     share: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 16h2V7l3 3 1.4-1.4L12 3.2 6.6 8.6 8 10l3-3zM5 18h14v2H5z"/></svg>',
     email: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zm0 2.4V17h16V7.4l-8 5zM5.6 7 12 11l6.4-4z"/></svg>'
   };
-  // Turn a button into "Share" or "Email" for this browser. Returns "share" or "email".
+  // Phones and tablets (a touchscreen is the main way to point) get "Share", which opens
+  // the phone's own share sheet. Computers whose browser can share files (like a Mac)
+  // also get "Share", but it opens a small Vecta menu first: "Email" plus "Other apps"
+  // (the computer's own share menu), because a website can't add Mail to the Mac's
+  // share menu and the Mac doesn't offer it for a .vecta file. Other computers get "Email".
+  function isTouchDevice() {
+    try { return !!(global.matchMedia && matchMedia("(pointer: coarse)").matches); } catch (e) { return false; }
+  }
+  // Turn a button into "Share" or "Email" for this device.
+  // Returns "share" (phone share sheet), "menu" (Vecta menu: Email + Other apps) or "email".
   function setSendButton(btn) {
-    const mode = canShareFiles() ? "share" : "email";
-    btn.innerHTML = ICONS[mode] + (mode === "share" ? "Share" : "Email");
+    const mode = !canShareFiles() ? "email" : isTouchDevice() ? "share" : "menu";
+    btn.innerHTML = mode === "email" ? ICONS.email + "Email" : ICONS.share + "Share";
     btn.dataset.mode = mode;
     return mode;
+  }
+  // The small Share menu for computers: "Email" and "Other apps".
+  // actions = { open(), email(), other() }. Each runs inside the click, so the
+  // computer's own share menu can still open.
+  function shareMenu(btn, actions) {
+    const wrap = document.createElement("span"); wrap.className = "sendwrap";
+    btn.parentNode.insertBefore(wrap, btn); wrap.appendChild(btn);
+    const menu = document.createElement("div");
+    menu.className = "sendmenu"; menu.setAttribute("role", "menu"); menu.hidden = true;
+    menu.id = btn.id + "Menu";
+    menu.innerHTML = '<button type="button" role="menuitem" data-a="email">' + ICONS.email + 'Email</button>' +
+      '<button type="button" role="menuitem" data-a="other">' + ICONS.share + 'Other apps</button>';
+    wrap.appendChild(menu);
+    btn.setAttribute("aria-haspopup", "menu"); btn.setAttribute("aria-expanded", "false"); btn.setAttribute("aria-controls", menu.id);
+    const items = [...menu.querySelectorAll("button")];
+    const show = on => { menu.hidden = !on; btn.setAttribute("aria-expanded", String(on)); };
+    btn.addEventListener("click", () => {
+      if (!menu.hidden) { show(false); return; }
+      show(true); items[0].focus();
+      if (actions.open) actions.open();
+    });
+    items.forEach(b => b.addEventListener("click", () => {
+      show(false); btn.focus();
+      (b.dataset.a === "email" ? actions.email : actions.other)();
+    }));
+    wrap.addEventListener("keydown", e => {
+      if (menu.hidden) return;
+      const i = items.indexOf(document.activeElement);
+      if (e.key === "Escape") { e.preventDefault(); show(false); btn.focus(); }
+      else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); items[(i + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length].focus(); }
+    });
+    document.addEventListener("click", e => { if (!menu.hidden && !wrap.contains(e.target)) show(false); });
+    wrap.addEventListener("focusout", e => { if (!menu.hidden && e.relatedTarget && !wrap.contains(e.relatedTarget)) show(false); });
   }
 
   // .vecta bytes -> record ready to save
@@ -182,6 +224,6 @@
   global.Vecta = Object.assign(global.Vecta || {}, {
     saveLesson, getLesson, listLessons, deleteLesson, makeZip, readZip, toVecta, fromVecta, crc32, recordBytes,
     audioData, zipLesson, vectaName, vectaFile, canShareFiles, downloadFile, emailDraftUrl, openEmailDraft, emailNote,
-    setSendButton, icons: ICONS
+    setSendButton, shareMenu, icons: ICONS
   });
 })(typeof window !== "undefined" ? window : globalThis);
