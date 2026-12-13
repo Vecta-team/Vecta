@@ -147,9 +147,13 @@
       duration: take.duration, board: { aspect: "16:9" }, audio: [{ src: name, type: fullType }], captions: [],
       elements: elements.map(e => e.type === "stroke" ? Object.assign({}, e, { pts: e.pts.map(p => [p[0], p[1], p[2]]) }) : e) };
     take.audio = [{ name, type: fullType, blob }];
+    take.file = null;
     $("rec").classList.remove("on"); $("recLabel").textContent = "Record"; $("clock").classList.remove("live");
     $("undo").disabled = true; $("newPage").disabled = true;
     showReview();
+    // Get the .vecta file ready now, so Save and Share respond the moment they are tapped.
+    const t = take;
+    t.audioBytes = Vecta.audioData({ audio: t.audio }).then(bytes => { if (take === t) { t.bytes = bytes; rebuildFile(); } return bytes; });
   }
 
   $("rec").addEventListener("click", () => recording ? stop() : start());
@@ -195,21 +199,54 @@
       location.href = "./#mine/" + encodeURIComponent(rec.id);
     } catch (err) { say("Couldn't save on this phone: " + err.message + " Use “Save as .vecta file” instead.", true); }
   });
+  // ---------- save, share or email the recording as a .vecta file
+  // The file is rebuilt whenever the title or subject changes (only the small
+  // lesson.json part changes), so it is always ready and always up to date.
+  function rebuildFile() {
+    if (!take || !take.bytes) return;
+    const rec = finalRecord();
+    take.file = Vecta.vectaFile(rec.lesson, take.bytes);
+  }
+  $("title").addEventListener("input", rebuildFile);
+  $("subject").addEventListener("input", rebuildFile);
+  async function getFile() {
+    if (!take) return null;
+    if (!take.file) { take.bytes = await take.audioBytes; rebuildFile(); }
+    return take.file;
+  }
+  function note(text) { const m = $("sendMsg"); m.textContent = text; m.hidden = !text; }
+  const sendMode = Vecta.setSendButton($("send"));
+
+  // Save as .vecta file: always a straight download.
   $("download").addEventListener("click", async () => {
-    const rec = finalRecord(), bytes = await Vecta.toVecta(rec);
-    const name = rec.lesson.title.replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-").toLowerCase() + ".vecta";
-    const file = new File([bytes], name, { type: "application/zip" });
+    note("");
+    const file = (take && take.file) || await getFile(); if (!file) return;
     take.saved = true;
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: rec.lesson.title }); return; } catch (e) { if (e.name === "AbortError") return; }
+    Vecta.downloadFile(file);
+  });
+
+  // Share (phones that can share files) or Email (most computers).
+  $("send").addEventListener("click", async () => {
+    note("");
+    if (sendMode === "share") {
+      const file = take && take.file;
+      if (!file) { note("The file is still being prepared. Tap Share again in a moment."); getFile(); return; }
+      navigator.share({ files: [file], title: take.lesson.title }).then(() => { if (take) take.saved = true; }, e => {
+        if (e && e.name === "AbortError") return; // the person closed the share sheet: do nothing
+        note("Sharing didn't work here. Use “Save as .vecta file” instead.");
+      });
+      return;
     }
-    const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = name;
-    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+    const file = (take && take.file) || await getFile(); if (!file) return;
+    take.saved = true;
+    Vecta.downloadFile(file);
+    Vecta.openEmailDraft(take.lesson.title);
+    Vecta.emailNote($("sendMsg"), file, take.lesson.title);
   });
   $("discard").addEventListener("click", () => {
     const c = $("discardConfirm");
     if (c.hidden) { c.hidden = false; return; }
-    c.hidden = true; pAudio.pause(); take = null; elements = []; board.setElements(elements); board.draw(0);
+    c.hidden = true; note(""); pAudio.pause(); take = null; elements = []; board.setElements(elements); board.draw(0);
     $("review").hidden = true; $("studio").hidden = false; $("clock").textContent = "0:00";
     $("hint").textContent = "Drawing starts when you press Record. Tap Text or Equation, then tap the board where it should go.";
   });

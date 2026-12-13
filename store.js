@@ -1,6 +1,7 @@
 /* Saved lessons (IndexedDB) and .vecta files.
  * A .vecta file is a plain zip holding lesson.json plus its audio file(s),
  * small enough to send over WhatsApp or Bluetooth.
+ * Also: the helpers both pages use to save, share or email a .vecta file.
  */
 (function (global) {
   "use strict";
@@ -89,11 +90,69 @@
     return out;
   }
 
-  // Saved record -> .vecta bytes
-  async function toVecta(rec) {
-    const files = [{ name: "lesson.json", data: new TextEncoder().encode(JSON.stringify(rec.lesson)) }];
-    for (const a of rec.audio) files.push({ name: a.name, data: new Uint8Array(await a.blob.arrayBuffer()) });
-    return makeZip(files);
+  // Saved record -> .vecta bytes, in two steps so a page can read the audio once
+  // and then rebuild the file instantly (for example when a title is typed).
+  async function audioData(rec) { // the record's audio files as bytes, in order
+    const out = [];
+    for (const a of rec.audio) out.push({ name: a.name, data: new Uint8Array(await a.blob.arrayBuffer()) });
+    return out;
+  }
+  function zipLesson(lesson, audio) { // lesson.json first, then the audio: same bytes as always
+    return makeZip([{ name: "lesson.json", data: new TextEncoder().encode(JSON.stringify(lesson)) }].concat(audio));
+  }
+  async function toVecta(rec) { return zipLesson(rec.lesson, await audioData(rec)); }
+
+  // ---- saving and sending a .vecta file
+  // File name from the lesson title, e.g. "Area of a circle" -> "area-of-a-circle.vecta".
+  function vectaName(title) {
+    return String(title || "lesson").replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-").toLowerCase() + ".vecta";
+  }
+  function vectaFile(lesson, audio) {
+    return new File([zipLesson(lesson, audio)], vectaName(lesson.title), { type: "application/zip" });
+  }
+  // Can this browser put a .vecta file in the phone's share sheet? Browsers decide by
+  // file name and type, so a 1-byte test file gives the answer before any lesson is ready.
+  function canShareFiles() {
+    try {
+      return !!(global.navigator && navigator.canShare && navigator.share &&
+        navigator.canShare({ files: [new File([new Uint8Array(1)], "lesson.vecta", { type: "application/zip" })] }));
+    } catch (e) { return false; }
+  }
+  function clickLink(href, download) {
+    const a = document.createElement("a"); a.href = href; if (download) a.download = download;
+    a.style.display = "none"; document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 2000);
+  }
+  function downloadFile(file) {
+    const url = URL.createObjectURL(file);
+    clickLink(url, file.name);
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }
+  // A new email draft. A website can't attach files to an email, so the page
+  // downloads the file and asks the person to attach it.
+  function emailDraftUrl(title) {
+    const subject = "Vecta lesson: " + (title || "Untitled lesson");
+    const body = "The Vecta lesson \u201c" + (title || "Untitled lesson") + "\u201d is attached.\n\n" +
+      "To watch it, open https://vecta-team.github.io/Vecta/app.html and tap \u201cOpen a .vecta file\u201d.";
+    return "mailto:?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
+  }
+  function openEmailDraft(title) { clickLink(emailDraftUrl(title)); }
+  // The note shown after Email: says which file to attach, with a fallback link to open a draft.
+  function emailNote(el, file, title) {
+    el.textContent = "\u201c" + file.name + "\u201d was downloaded. Attach it to the email that just opened: a website can't attach files to an email by itself. ";
+    const a = document.createElement("a"); a.href = emailDraftUrl(title); a.textContent = "No email opened? Open a new email";
+    el.appendChild(a); el.hidden = false;
+  }
+  const ICONS = {
+    download: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4h2v9l3-3 1.4 1.4L12 16.8 6.6 11.4 8 10l3 3zM5 18h14v2H5z"/></svg>',
+    share: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 16h2V7l3 3 1.4-1.4L12 3.2 6.6 8.6 8 10l3-3zM5 18h14v2H5z"/></svg>',
+    email: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zm0 2.4V17h16V7.4l-8 5zM5.6 7 12 11l6.4-4z"/></svg>'
+  };
+  // Turn a button into "Share" or "Email" for this browser. Returns "share" or "email".
+  function setSendButton(btn) {
+    const mode = canShareFiles() ? "share" : "email";
+    btn.innerHTML = ICONS[mode] + (mode === "share" ? "Share" : "Email");
+    btn.dataset.mode = mode;
+    return mode;
   }
 
   // .vecta bytes -> record ready to save
@@ -121,6 +180,8 @@
   }
 
   global.Vecta = Object.assign(global.Vecta || {}, {
-    saveLesson, getLesson, listLessons, deleteLesson, makeZip, readZip, toVecta, fromVecta, crc32, recordBytes
+    saveLesson, getLesson, listLessons, deleteLesson, makeZip, readZip, toVecta, fromVecta, crc32, recordBytes,
+    audioData, zipLesson, vectaName, vectaFile, canShareFiles, downloadFile, emailDraftUrl, openEmailDraft, emailNote,
+    setSendButton, icons: ICONS
   });
 })(typeof window !== "undefined" ? window : globalThis);
