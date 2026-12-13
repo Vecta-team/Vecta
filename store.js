@@ -147,9 +147,15 @@
     share: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 16h2V7l3 3 1.4-1.4L12 3.2 6.6 8.6 8 10l3-3zM5 18h14v2H5z"/></svg>',
     email: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zm0 2.4V17h16V7.4l-8 5zM5.6 7 12 11l6.4-4z"/></svg>'
   };
-  // Turn a button into "Share" or "Email" for this browser. Returns "share" or "email".
+  // Phones and tablets (a touchscreen is the main way to point) get "Share". Computers
+  // get "Email", even when their browser can share files: on a Mac the share menu
+  // doesn't offer Mail for a .vecta file.
+  function isTouchDevice() {
+    try { return !!(global.matchMedia && matchMedia("(pointer: coarse)").matches); } catch (e) { return false; }
+  }
+  // Turn a button into "Share" or "Email" for this device. Returns "share" or "email".
   function setSendButton(btn) {
-    const mode = canShareFiles() ? "share" : "email";
+    const mode = isTouchDevice() && canShareFiles() ? "share" : "email";
     btn.innerHTML = ICONS[mode] + (mode === "share" ? "Share" : "Email");
     btn.dataset.mode = mode;
     return mode;
