@@ -35,11 +35,11 @@ much less data.
 | File | What it is |
 |---|---|
 | `index.html` + `site.js` + `site.css` | Landing page (front page): problem, how it works, live demo, results, mission, team. `site.js` plays one real lesson with `board.js`, runs the "x-ray" (a second board beside the lesson's real instructions), draws the one-square-per-KB chart and the drag-to-compare slider. It does not register the service worker, so a first visit stays small. |
-| `app.html` + `player.js` | Lesson library and player. Routes: `#lesson/<id>` (built-in), `#mine/<id>` (saved on the phone). Old links to `./#lesson/<id>` are redirected here by `site.js`. |
-| `record.html` + `record.js` | Record mode: microphone + pen, text and equation tools. Saves a lesson to IndexedDB or as a `.vecta` file. |
+| `app.html` + `player.js` | Lesson library and player. Routes: `#lesson/<id>` (built-in), `#mine/<id>` (saved on the phone). Old links to `./#lesson/<id>` are redirected here by `site.js`. Under the player: "Save as .vecta file" (always a plain download) and a second button that is "Share" where the browser can share files, or "Email" (download + new email draft) where it can't. Lessons saved on the phone get their file ready when they open; built-in lessons make it on the first tap, so opening a lesson never downloads its second sound file. |
+| `record.html` + `record.js` | Record mode: microphone + pen, text and equation tools. Saves a lesson to IndexedDB or as a `.vecta` file, with the same Save / Share-or-Email buttons as the player. The file is made when recording stops and rebuilt when the title or subject changes. |
 | `results.html` + `results.js` + `benchmark.json` | Test results page (measured numbers, charts, comparison images `cmp_*.png`). |
 | `board.js` | Shared renderer. Shapes/strokes on a canvas; text and equations as real text (KaTeX). |
-| `store.js` | IndexedDB storage and the `.vecta` file format (a plain zip: `lesson.json` + audio). |
+| `store.js` | IndexedDB storage and the `.vecta` file format (a plain zip: `lesson.json` + audio). Also the helpers both pages use to save, share or email a `.vecta` file (`vectaFile`, `downloadFile`, `setSendButton`, `emailDraftUrl`, `emailNote`). |
 | `sw.js` | Offline service worker. App files are cached on first visit; lesson files are cached by "Download all" or when played. Serves audio byte ranges from cache. |
 | `app.css` | Shared styles (colours, buttons, player). Light/dark via `prefers-color-scheme`. |
 | `Lexend-Variable.woff2` | Heading font on every page and text font on the front page (40 KB, SIL Open Font License). Chosen because it was designed for easy reading. |

@@ -173,6 +173,7 @@
     const msg = $("loadMsg"); msg.hidden = true;
     $("deleteBtn").hidden = kind !== "mine"; $("deleteConfirm").hidden = true; $("shareMsg").hidden = true;
     builtinId = kind === "lesson" ? id : null; current = null;
+    const token = ++fileToken; prepared = null; preparing = null;
     let sizes;
     try {
       if (kind === "lesson") {
@@ -188,6 +189,9 @@
         lesson = current.lesson;
         audio.src = pickAudio(current.audio.map(a => ({ type: a.type, blob: a.blob })), a => { const u = URL.createObjectURL(a.blob); objectUrls.push(u); return u; });
         sizes = await Vecta.recordBytes(current);
+        // A lesson saved on this phone: get its .vecta file ready now (no data used),
+        // so Save and Share respond the moment they are tapped.
+        if (token === fileToken) prepareFile().catch(() => {});
       }
     } catch (err) {
       msg.hidden = false; msg.className = "notice error";
@@ -254,22 +258,63 @@
     return { id: "mine-" + l.id, lesson: l, audio: files, saved: Date.now() };
   }
 
-  $("shareBtn").addEventListener("click", async () => {
-    const m = $("shareMsg");
-    let rec = current;
-    if (!rec && builtinId) {
-      try { rec = await builtinRecord(builtinId); }
-      catch (e) { m.hidden = false; m.textContent = "Couldn't prepare the file: " + e.message + " Connect to the internet and try again."; return; }
+  // ---------- save, share or email this lesson as a .vecta file
+  // The file is made before the tap where that costs no data: lessons saved on this
+  // phone get it when they open. Built-in lessons make it on the first tap, because
+  // that needs their second sound file (the other phone type's) from the internet.
+  let fileToken = 0, prepared = null, preparing = null;
+  function prepareFile() {
+    if (prepared) return Promise.resolve(prepared);
+    if (preparing) return preparing;
+    const token = fileToken, rec = current, bid = builtinId;
+    preparing = (async () => {
+      const r = rec || (bid ? await builtinRecord(bid) : null);
+      if (!r) throw new Error("There is no lesson open.");
+      const file = Vecta.vectaFile(r.lesson, await Vecta.audioData(r));
+      if (token !== fileToken) throw new Error("Another lesson was opened.");
+      prepared = { file, title: r.lesson.title };
+      return prepared;
+    })();
+    preparing.catch(() => { if (token === fileToken) preparing = null; });
+    return preparing;
+  }
+  function note(text) { const m = $("shareMsg"); m.textContent = text; m.hidden = !text; }
+  async function getFile() {
+    try { return await prepareFile(); }
+    catch (e) { note("Couldn't prepare the file: " + e.message + " Connect to the internet and try again."); return null; }
+  }
+  function share(p) {
+    return navigator.share({ files: [p.file], title: p.title }).then(() => true, e => {
+      if (e && e.name === "AbortError") return true; // the person closed the share sheet: do nothing
+      throw e;
+    });
+  }
+  const sendMode = Vecta.setSendButton($("sendBtn"));
+
+  // Save as .vecta file: always a straight download.
+  $("saveFileBtn").addEventListener("click", async () => {
+    note("");
+    const p = prepared || await getFile();
+    if (p) Vecta.downloadFile(p.file);
+  });
+
+  // Share (phones that can share files) or Email (most computers).
+  $("sendBtn").addEventListener("click", async () => {
+    note("");
+    if (sendMode === "share") {
+      if (prepared) { // file ready: open the share sheet straight away, inside the tap
+        share(prepared).catch(() => note("Sharing didn't work here. Use “Save as .vecta file” instead."));
+        return;
+      }
+      const p = await getFile(); if (!p) return;
+      share(p).catch(e => note(e && e.name === "NotAllowedError" ? "File ready. Tap Share again."
+        : "Sharing didn't work here. Use “Save as .vecta file” instead."));
+      return;
     }
-    if (!rec) return;
-    const bytes = await Vecta.toVecta(rec);
-    const name = (lesson.title || "lesson").replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-").toLowerCase() + ".vecta";
-    const file = new File([bytes], name, { type: "application/zip" });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: lesson.title }); return; } catch (e) { if (e.name === "AbortError") return; }
-    }
-    const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = name;
-    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+    const p = prepared || await getFile(); if (!p) return;
+    Vecta.downloadFile(p.file);
+    Vecta.openEmailDraft(p.title);
+    Vecta.emailNote($("shareMsg"), p.file, p.title);
   });
   $("deleteBtn").addEventListener("click", async () => {
     const c = $("deleteConfirm");
